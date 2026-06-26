@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transforming ollama-client: A Strategic Implementation Guide for Ruby AI SDK</title>
+
+  <!-- Essential CDN Libraries -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: 'hsl(210, 75%, 95%)',
+              100: 'hsl(210, 75%, 85%)',
+              200: 'hsl(210, 75%, 75%)',
+              300: 'hsl(210, 75%, 65%)',
+              400: 'hsl(210, 75%, 55%)',
+              500: 'hsl(210, 75%, 40%)',
+              600: 'hsl(210, 75%, 35%)',
+              700: 'hsl(210, 75%, 25%)',
+              800: 'hsl(210, 75%, 15%)',
+              900: 'hsl(210, 75%, 10%)'
+            },
+            accent: {
+              50: 'hsl(270, 70%, 95%)',
+              100: 'hsl(270, 70%, 85%)',
+              200: 'hsl(270, 70%, 75%)',
+              300: 'hsl(270, 70%, 65%)',
+              400: 'hsl(270, 70%, 60%)',
+              500: 'hsl(270, 70%, 55%)',
+              600: 'hsl(270, 70%, 50%)',
+              700: 'hsl(270, 70%, 40%)',
+              800: 'hsl(270, 70%, 30%)',
+              900: 'hsl(270, 70%, 20%)'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+
+  <!-- Preline UI Components -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/preline@2.0.3/dist/preline.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/preline@2.0.3/dist/preline.js"></script>
+
+  <!-- Micro-interactions & Custom Styles -->
+  <style>
+    html { scroll-behavior: smooth; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      html { scroll-behavior: auto; }
+    }
+
+    .btn-interactive {
+      transition: all 0.2s ease-out;
+    }
+
+    .btn-interactive:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-interactive:active {
+      transform: scale(0.95);
+    }
+
+    .card-interactive {
+      transition: all 0.3s ease-out;
+      border: 1px solid transparent;
+      --border-lightness: 40%;
+    }
+
+    .dark .card-interactive {
+      --border-lightness: 60%;
+    }
+
+    .card-interactive:hover {
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      filter: brightness(0.98);
+    }
+
+    /* Primary colored cards */
+    .card-interactive[class*="primary"]:hover,
+    .card-interactive[class*="white"]:hover,
+    .card-interactive[class*="gray-"]:hover {
+      border-color: hsl(210, 75%, var(--border-lightness));
+    }
+
+    /* Accent colored cards */
+    .card-interactive[class*="accent"]:hover {
+      border-color: hsl(270, 70%, var(--border-lightness));
+    }
+
+    .dark .card-interactive:hover {
+      filter: brightness(1.05);
+    }
+  </style>
+
+  <!-- Dark Mode Toggle Script -->
+  <script>
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      document.getElementById('sunIcon').style.display = isDark ? 'block' : 'none';
+      document.getElementById('moonIcon').style.display = isDark ? 'none' : 'block';
+    }
+  </script>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+  <!-- Progress Bar -->
+  <div class="fixed top-0 left-0 h-1 bg-primary-500 dark:bg-primary-400 z-[60] transition-all duration-300 ease-out" id="progressBar" style="width: 0%;"></div>
+
+  <!-- Floating Header -->
+  <header class="fixed top-0 left-0 right-0 z-50 backdrop-blur bg-gray-50/90 dark:bg-gray-900/90 border-b border-primary-500/20 dark:border-primary-600/20">
+    <nav class="max-w-7xl mx-auto px-6 py-4">
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-bold text-primary-700 dark:text-primary-300">Ruby AI SDK Evolution</h1>
+
+        <div class="flex items-center gap-6">
+          <a href="#overview" class="btn-interactive text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-200 transition-colors">Overview</a>
+          <a href="#architecture" class="btn-interactive text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-200 transition-colors">Architecture</a>
+          <a href="#middleware" class="btn-interactive text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-200 transition-colors">Middleware</a>
+          <a href="#contracts" class="btn-interactive text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-200 transition-colors">Contracts</a>
+          <a href="#providers" class="btn-interactive text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-200 transition-colors">Providers</a>
+          <a href="#ecosystem" class="btn-interactive text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-200 transition-colors">Ecosystem</a>
+          <a href="#conclusion" class="btn-interactive text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-200 transition-colors">Conclusion</a>
+
+          <button onclick="toggleDarkMode()" class="btn-interactive p-2 rounded-lg bg-primary-100 dark:bg-primary-800 text-primary-600 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-700 transition-all">
+            <i data-lucide="sun" id="sunIcon" class="w-5 h-5" style="display: none;"></i>
+            <i data-lucide="moon" id="moonIcon" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="min-h-screen">
+    <!-- Hero Section -->
+    <section id="overview" class="py-40 bg-primary-50/50 dark:bg-gray-900" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-4xl font-bold mb-6 text-primary-700 dark:text-primary-300" data-ref="https://rubygems.org/gems/ollama-client/versions/1.1.0|256">
+          Transforming ollama-client: A Strategic Implementation Guide for Ruby AI SDK
+        </h2>
+        <p class="text-xl text-gray-700 dark:text-gray-300 mb-8 leading-relaxed">
+          This research outlines a comprehensive implementation strategy for evolving ollama-client into a foundational Ruby AI SDK with layered architecture, middleware pipeline, and multi-provider extensibility. The goal is to establish a robust, composable framework that serves as the definitive Ruby AI infrastructure.
+        </p>
+
+        <div class="grid md:grid-cols-2 gap-8 items-start">
+          <div class="space-y-6">
+            <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubygems.org/gems/ollama-client/versions/1.1.0|256">
+              ollama-client is described as a failure-aware, contract-driven Ruby client for the Ollama API. It provides deterministic /generate with strict JSON schema validation, automatic model management, and a unified interface across providers.
+            </p>
+
+            <div class="pl-4 pr-3 py-3 border-l-4 border-primary-500 bg-primary-50/40 dark:bg-primary-900/30 rounded-r-lg">
+              <p class="text-sm font-medium text-primary-900 dark:text-primary-100 leading-relaxed" data-ref="https://medium.com/@raviskit2012/rubyllm-the-ruby-gem-that-makes-ai-feel-right-at-home-a34a1d18def4|43">
+                <i data-lucide="info" class="inline-block w-4 h-4 mr-1.5 -mt-0.5"></i>
+                Key Insight: RubyLLM is designed to feel "the Ruby way," emphasizing conciseness, readability, and expressiveness, contrasting with what the author describes as boilerplate-heavy Python SDKs.
+              </p>
+            </div>
+          </div>
+
+          <img
+            src="https://cdn.qwenlm.ai/0000a88b-d2cc-49f9-96e4-fb8c33e3c8fb/cf2dfc4b-01c7-4a40-aa62-f5713ca6c72a/8c32eedf-f107-4548-babe-8147f6a93921.png?key=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyZXNvdXJjZV91c2VyX2lkIjoiMDAwMGE4OGItZDJjYy00OWY5LTk2ZTQtZmI4YzMzZTNjOGZiIiwicmVzb3VyY2VfaWQiOiJjZjJkZmM0Yi0wMWM3LTRhNDAtYWE2Mi1mNTcxM2NhNmM3MmEiLCJyZXNvdXJjZV9jaGF0X2lkIjpudWxsfQ.fsetncAFHgBmD29lSenB1g3Ia3W5KWwVEUsQodHQWAQ"
+            alt="A modern software architecture diagram showing a layered stack with five horizontal rectangular blocks arranged vertically from bottom to top. The bottom block labeled 'Transport Layer' in dark blue (#1a73b3) contains a network icon and HTTP protocol symbols. Above it, the second block labeled 'Middleware Pipeline' in medium blue (#3b82f6) shows interconnected circular nodes representing individual middleware components with arrows flowing left to right. The third block labeled 'Request/Response Contracts' in lighter blue (#60a5fa) displays two data structure icons side by side - one labeled 'Immutable Request' and another labeled 'Immutable Response'. The fourth block labeled 'Provider Abstraction' in purple (#a855f7) shows three smaller rectangles representing different AI providers: 'OpenAI' in blue, 'Anthropic' in orange, and 'Ollama' in green. The topmost block labeled 'Ruby Ergonomics' in dark purple (#7c3aed) contains Ruby logo and DSL syntax examples. All blocks are connected by thin vertical arrows indicating data flow upward. The background is clean white with subtle grid lines. Each block has rounded corners and subtle drop shadows for depth."
+            class="w-full rounded-xl shadow-lg hover:shadow-2xl transition-shadow duration-300"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase-Based Implementation Strategy -->
+    <section id="architecture" class="py-20 bg-white/80 dark:bg-gray-900" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-3xl font-bold mb-8 text-primary-700 dark:text-primary-300">
+          Phase-Based Implementation Strategy
+        </h2>
+
+        <div class="space-y-6">
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubycoder.ai/directory|15">
+            A versatile Ruby gem offers a unified API for integrating multiple AI service providers, including OpenAI, Anthropic, Google, Mistral, and Ollama. It supports chat, transcription, speech synthesis, and features a flexible middleware architecture for customizing request and response handling.
+          </p>
+
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="card-interactive p-6 bg-primary-50/50 dark:bg-primary-900/20 rounded-xl shadow-md">
+              <div class="flex items-center mb-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center mr-4">
+                  <i data-lucide="layers" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-primary-700 dark:text-primary-300">Phase 1: Core Contracts</h3>
+              </div>
+              <p class="text-gray-700 dark:text-gray-300 text-sm" data-ref="https://medium.com/rubyinside/building-a-creative-fun-api-client-in-ruby-a-builder-pattern-variation-f50613abd4c3|84">
+                Establish core contracts with immutable Request/Response objects and explicit Serializer/Parser layers. Use self-chaining, immutable objects for constructing requests, separating the construction of a request from its execution.
+              </p>
+            </div>
+
+            <div class="card-interactive p-6 bg-accent-50/50 dark:bg-accent-900/20 rounded-xl shadow-md">
+              <div class="flex items-center mb-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center mr-4">
+                  <i data-lucide="git-branch" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-accent-700 dark:text-accent-300">Phase 2: Middleware Pipeline</h3>
+              </div>
+              <p class="text-gray-700 dark:text-gray-300 text-sm" data-ref="https://platform.claude.com/docs/en/cli-sdks-libraries/middleware|11">
+                Build a Rack/Faraday-inspired middleware pipeline for composable extensions like logging, retry, and capability validation. The Anthropic SDKs provide a middleware (or interceptor) hook that lets you run code before a request is sent and after the response is received.
+              </p>
+            </div>
+
+            <div class="card-interactive p-6 bg-primary-50/50 dark:bg-primary-900/20 rounded-xl shadow-md">
+              <div class="flex items-center mb-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center mr-4">
+                  <i data-lucide="code" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-primary-700 dark:text-primary-300">Phase 3: Ruby Ergonomics</h3>
+              </div>
+              <p class="text-gray-700 dark:text-gray-300 text-sm" data-ref="https://rubyllm.com/overview/|2">
+                Develop Ruby-idiomatic ergonomics through Messages builders, Tool/Schema DSLs, and intelligent Model Profiles. RubyLLM follows several key design principles that shape its architecture and API design. Method names are descriptive, configuration uses blocks, and the API is designed to feel natural to Ruby developers.
+              </p>
+            </div>
+
+            <div class="card-interactive p-6 bg-accent-50/50 dark:bg-accent-900/20 rounded-xl shadow-md">
+              <div class="flex items-center mb-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center mr-4">
+                  <i data-lucide="shield-check" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-accent-700 dark:text-accent-300">Phase 4: Production Readiness</h3>
+              </div>
+              <p class="text-gray-700 dark:text-gray-300 text-sm" data-ref="https://ai-sdk.dev/v4/docs/ai-sdk-core/testing|295">
+                Ensure production readiness via a compliance test suite, first-class testing helpers, and comprehensive documentation. The AI SDK Core provides testing utilities including MockLanguageModelV1 class to simulate a language model and simulateReadableStream helper for mocking streaming APIs.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Middleware Architecture Deep Dive -->
+    <section id="middleware" class="py-20 bg-primary-50/50 dark:bg-gray-800" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-3xl font-bold mb-8 text-primary-700 dark:text-primary-300">
+          Middleware Architecture: The Pipeline Pattern
+        </h2>
+
+        <div class="space-y-6">
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://robertfaldo.medium.com/design-patterns-in-ruby-pipeline-pattern-1532f09bced2|1">
+            The pipeline pattern is used when you want to do multiple operations on an object, passing the updated object to the next operation each time. This pattern is fundamental to Rack middleware and forms the backbone of composable HTTP request/response manipulation.
+          </p>
+
+          <div class="pl-4 pr-3 py-3 border-l-4 border-primary-500 bg-primary-50/40 dark:bg-primary-900/30 rounded-r-lg">
+            <p class="text-sm font-medium text-primary-900 dark:text-primary-100 leading-relaxed" data-ref="https://stackoverflow.com/questions/2256569/what-is-rack-middleware|14">
+              <i data-lucide="circle-check" class="inline-block w-4 h-4 mr-1.5 -mt-0.5"></i>
+              Key Finding: Rack middleware is more than a way to filter a request and response - it's an implementation of the pipeline design pattern for web servers using Rack.
+            </p>
+          </div>
+
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://dev.to/daviducolo/what-is-rack-middleware-881|17">
+            Rack middleware is designed to handle HTTP requests and responses, and to provide a common API that can be used by multiple Ruby web frameworks. At its core, it implements a chain-of-responsibility pattern where each middleware component can inspect, modify, or terminate the request/response cycle.
+          </p>
+
+          <div class="hs-accordion-group space-y-4">
+            <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+              <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-middleware-1">
+                <div class="flex items-center space-x-4">
+                  <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="zap" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                  </div>
+                  <span class="font-semibold text-lg text-primary-700 dark:text-primary-300">Faraday Middleware Architecture</span>
+                </div>
+                <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+              </button>
+              <div id="hs-collapse-middleware-1" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-middleware-1">
+                <div class="p-6 pt-0 space-y-4">
+                  <p class="text-gray-700 dark:text-gray-300" data-ref="https://www.rubydoc.info/gems/faraday/Faraday/Middleware|24">
+                    Faraday::Middleware serves as the base class for all middleware components. Each instance holds a reference to another app object, which represents the next component in the middleware stack or the final destination (e.g., the HTTP client). This establishes the chain-of-responsibility pattern.
+                  </p>
+                  <p class="text-gray-700 dark:text-gray-300" data-ref="https://www.rubydoc.info/gems/faraday/Faraday/Middleware|24">
+                    The core execution logic of a Faraday middleware is defined by its #call(env) method. This method orchestrates the middleware's lifecycle: it calls on_request(env) before the request, invokes app.call(env) to pass the request down the stack, and then handles the response via on_complete(environment) or on_error(e). This structure allows middleware to hook into the request-response cycle at specific points.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+              <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-middleware-2">
+                <div class="flex items-center space-x-4">
+                  <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="package" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                  </div>
+                  <span class="font-semibold text-lg text-accent-700 dark:text-accent-300">Built-in Middleware Components</span>
+                </div>
+                <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-accent-600 dark:text-accent-400"></i>
+              </button>
+              <div id="hs-collapse-middleware-2" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-middleware-2">
+                <div class="p-6 pt-0 space-y-4">
+                  <p class="text-gray-700 dark:text-gray-300" data-ref="https://ai-sdk.dev/docs/ai-sdk-core/middleware|12">
+                    The AI SDK provides several built-in middleware components: extractReasoningMiddleware (for extracting reasoning tags), extractJsonMiddleware (to strip markdown fences from JSON responses), simulateStreamingMiddleware (to simulate streaming on non-streaming models), defaultSettingsMiddleware (to apply default parameters), and addToolInputExamplesMiddleware (to add examples to tool descriptions).
+                  </p>
+                  <p class="text-gray-700 dark:text-gray-300" data-ref="https://ai-sdk.dev/docs/ai-sdk-core/middleware|12">
+                    Community-developed middleware exists for extending functionality. An example is the @ai-sdk-tool/parser package, which adds OpenAI-style function calling capabilities to models that lack native support, such as self-hosted or third-party models. This is achieved by converting function schemas into prompt instructions and parsing responses.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+              <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-middleware-3">
+                <div class="flex items-center space-x-4">
+                  <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="settings" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                  </div>
+                  <span class="font-semibold text-lg text-primary-700 dark:text-primary-300">Custom Middleware Implementation</span>
+                </div>
+                <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+              </button>
+              <div id="hs-collapse-middleware-3" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-middleware-3">
+                <div class="p-6 pt-0 space-y-4">
+                  <p class="text-gray-700 dark:text-gray-300" data-ref="https://ai-sdk.dev/docs/ai-sdk-core/middleware|12">
+                    To implement custom middleware, developers must provide an object containing at least one of three functions: transformParams (modifies parameters before the call), wrapGenerate (wraps the generate method), or wrapStream (wraps the stream method). The implementation can modify parameters, call the underlying model, and then modify the returned result.
+                  </p>
+                  <p class="text-gray-700 dark:text-gray-300" data-ref="https://ai-sdk.dev/docs/ai-sdk-core/middleware|12">
+                    Custom metadata can be passed to middleware using the providerOptions parameter within a request. This allows middleware to access contextual data, such as user IDs or timestamps, for purposes like enhanced logging or tracking.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Immutable Contracts and Request/Response Objects -->
+    <section id="contracts" class="py-20 bg-white/80 dark:bg-gray-900" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-3xl font-bold mb-8 text-primary-700 dark:text-primary-300">
+          Immutable Contracts: Request/Response Objects
+        </h2>
+
+        <div class="grid md:grid-cols-2 gap-8 items-start mb-8">
+          <div class="space-y-6">
+            <p class="text-gray-700 dark:text-gray-300" data-ref="https://medium.com/rubyinside/building-a-creative-fun-api-client-in-ruby-a-builder-pattern-variation-f50613abd4c3|84">
+              A core architectural pattern for creating an expressive API client is to use self-chaining, immutable objects. This approach involves creating a new instance of a class with updated state upon each method call, rather than mutating a single object. This technique separates the construction of a request from its execution and enhances readability by allowing a fluent, English-like syntax.
+            </p>
+
+            <p class="text-gray-700 dark:text-gray-300" data-ref="https://softwareengineering.stackexchange.com/questions/278318/should-http-request-response-objects-be-immutable|40">
+              Request/response objects generally need very little change during their life cycle. On the other hand, the response object in particular often needs HTTP headers and status codes attached after receiving the response from the server. Immutable objects are ideal for this scenario.
+            </p>
+
+            <div class="pl-4 pr-3 py-3 border-l-4 border-primary-500 bg-primary-50/40 dark:bg-primary-900/30 rounded-r-lg">
+              <p class="text-sm font-medium text-primary-900 dark:text-primary-100 leading-relaxed" data-ref="https://www.reddit.com/r/programming/comments/2ld05q/proper_objects_should_be_immutable_dont_you_think/|156">
+                <i data-lucide="info" class="inline-block w-4 h-4 mr-1.5 -mt-0.5"></i>
+                Design Principle: One issue with mutability is that it can make application behavior less tractable. Adlibbing Rich Hickey, mutable objects are a poor reification of time.
+              </p>
+            </div>
+          </div>
+
+          <div class="card-interactive p-6 rounded-xl shadow-md bg-primary-50/50 dark:bg-primary-900/20">
+            <h3 class="text-lg font-semibold text-primary-700 dark:text-primary-300 mb-4">Implementation Pattern</h3>
+            <div class="space-y-3 text-sm">
+              <div class="flex items-start">
+                <i data-lucide="check" class="w-4 h-4 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span class="text-gray-700 dark:text-gray-300">Use keyword arguments only in constructor</span>
+              </div>
+              <div class="flex items-start">
+                <i data-lucide="check" class="w-4 h-4 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span class="text-gray-700 dark:text-gray-300">Implement dup_and_update method for state changes</span>
+              </div>
+              <div class="flex items-start">
+                <i data-lucide="check" class="w-4 h-4 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span class="text-gray-700 dark:text-gray-300">Construct final path/query at execution time</span>
+              </div>
+              <div class="flex items-start">
+                <i data-lucide="check" class="w-4 h-4 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span class="text-gray-700 dark:text-gray-300">Centralized validation before API calls</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hs-accordion-group space-y-4">
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-contracts-1">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="database" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-primary-700 dark:text-primary-300">Request Object Implementation</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+            </button>
+            <div id="hs-collapse-contracts-1" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-contracts-1">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://medium.com/rubyinside/building-a-creative-fun-api-client-in-ruby-a-builder-pattern-variation-f50613abd4c3|84">
+                  The Request object can be implemented as a data class initialized with keyword arguments only (e.g., def initialize(path: nil, params: {})). This ensures clear and readable initialization when creating new instances during the construction process.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://medium.com/rubyinside/building-a-creative-fun-api-client-in-ruby-a-builder-pattern-variation-f50613abd4c3|84">
+                  To enable immutability while allowing updates, a module like UpDupable can be used. It defines a #dup_and_update(**args) method that creates a new instance of the class by merging the existing instance variables (clean_ivars) with the new keyword arguments passed to the method. This allows for composable updates without using attr_writers.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-contracts-2">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="file-json" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-accent-700 dark:text-accent-300">Response Object Design</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-accent-600 dark:text-accent-400"></i>
+            </button>
+            <div id="hs-collapse-contracts-2" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-contracts-2">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/patterns-ai-core/langchainrb|9">
+                  Each LLM method call returns a standardized response object that provides a consistent interface for accessing results. The available methods include .embedding, .completion, .chat_completion, .tool_calls, .prompt_tokens, .completion_tokens, and .total_tokens.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://www.speakeasy.com/api-design/responses|41">
+                  Creating clear, consistent API responses is crucial for building usable APIs. This guide covers essential patterns and best practices for API responses, including proper HTTP status codes, consistent error formats, and standardized data structures.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-contracts-3">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="shield" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-primary-700 dark:text-primary-300">Validation and Error Handling</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+            </button>
+            <div id="hs-collapse-contracts-3" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-contracts-3">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubygems.org/gems/ollama-client/versions/1.1.0|256">
+                  ollama-client provides deterministic /generate with strict JSON schema validation, ensuring that responses conform to expected formats before being processed by the application.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://zernio.com/blog/restful-api-best-practices|42">
+                  Use Proper HTTP Methods and Status Codes. Design Consistent and Intuitive URL Structure. Implement Proper Authentication and authorization mechanisms to ensure secure communication with AI providers.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multi-Provider Architecture -->
+    <section id="providers" class="py-20 bg-accent-50/50 dark:bg-gray-800" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-3xl font-bold mb-8 text-accent-700 dark:text-accent-300">
+          Multi-Provider Architecture and Extensibility
+        </h2>
+
+        <div class="space-y-6 mb-8">
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://medium.com/@raviskit2012/rubyllm-the-ruby-gem-that-makes-ai-feel-right-at-home-a34a1d18def4|43">
+            RubyLLM is described as an all-in-one AI integration library for Ruby, designed to be idiomatic and provide large language model (LLM) capabilities directly within the Ruby ecosystem. The library supports multiple LLM providers under a single API, including OpenAI, Anthropic, Google, Bedrock, Ollama, and Perplexity.
+          </p>
+
+          <div class="pl-4 pr-3 py-3 border-l-4 border-accent-500 bg-accent-50/40 dark:bg-accent-900/30 rounded-r-lg">
+            <p class="text-sm font-medium text-accent-900 dark:text-accent-100 leading-relaxed" data-ref="https://github.com/patterns-ai-core/langchainrb|9">
+              <i data-lucide="circle-check" class="inline-block w-4 h-4 mr-1.5 -mt-0.5"></i>
+              Key Feature: All LLM classes within the langchainrb gem inherit from a common base class, Langchain::LLM::Base, which ensures a consistent interface for core operations across providers: generating embeddings (embed), generating text completions (complete), and generating chat completions (chat).
+            </p>
+          </div>
+
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubycoder.ai/directory|15">
+            A versatile Ruby gem offers a unified API for integrating multiple AI service providers, including OpenAI, Anthropic, Google, Mistral, and Ollama. It supports chat, transcription, speech synthesis, and features a flexible middleware architecture for customizing request and response handling.
+          </p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mr-3">
+                <i data-lucide="cpu" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
+              </div>
+              <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200" data-ref="https://github.com/patterns-ai-core/langchainrb|9">OpenAI</h3>
+            </div>
+            <p class="text-xs text-gray-600 dark:text-gray-400">Supports text completions, chat completions, embeddings, and tool calling through a consistent interface.</p>
+          </div>
+
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mr-3">
+                <i data-lucide="zap" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
+              </div>
+              <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200" data-ref="https://github.com/patterns-ai-core/langchainrb|9">Anthropic</h3>
+            </div>
+            <p class="text-xs text-gray-600 dark:text-gray-400">Provides Claude integration with consistent API for completions and structured outputs.</p>
+          </div>
+
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center mr-3">
+                <i data-lucide="server" class="w-5 h-5 text-green-600 dark:text-green-400"></i>
+              </div>
+              <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200" data-ref="https://github.com/patterns-ai-core/langchainrb|9">Ollama</h3>
+            </div>
+            <p class="text-xs text-gray-600 dark:text-gray-400">Local LLM integration with offline capabilities and consistent API across providers.</p>
+          </div>
+
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center mr-3">
+                <i data-lucide="cloud" class="w-5 h-5 text-red-600 dark:text-red-400"></i>
+              </div>
+              <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200" data-ref="https://github.com/patterns-ai-core/langchainrb|9">AWS Bedrock</h3>
+            </div>
+            <p class="text-xs text-gray-600 dark:text-gray-400">Enterprise-grade provider with managed infrastructure and scaling capabilities.</p>
+          </div>
+
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-10 h-10 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg flex items-center justify-center mr-3">
+                <i data-lucide="sparkles" class="w-5 h-5 text-yellow-600 dark:text-yellow-400"></i>
+              </div>
+              <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200" data-ref="https://github.com/patterns-ai-core/langchainrb|9">Google Vertex AI</h3>
+            </div>
+            <p class="text-xs text-gray-600 dark:text-gray-400">Advanced AI models with Google's extensive ML research and infrastructure.</p>
+          </div>
+
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center mr-3">
+                <i data-lucide="box" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+              </div>
+              <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200" data-ref="https://github.com/patterns-ai-core/langchainrb|9">HuggingFace</h3>
+            </div>
+            <p class="text-xs text-gray-600 dark:text-gray-400">Open-source model hosting with community-driven innovation and transparency.</p>
+          </div>
+        </div>
+
+        <div class="hs-accordion-group space-y-4">
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-accent-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-providers-1">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="git-merge" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-accent-700 dark:text-accent-300">Provider Abstraction Layer</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-accent-600 dark:text-accent-400"></i>
+            </button>
+            <div id="hs-collapse-providers-1" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-providers-1">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/patterns-ai-core/langchainrb|9">
+                  The langchainrb gem provides a unified interface for interacting with various Large Language Model (LLM) providers through the Langchain::LLM module. This abstraction allows developers to easily switch between different backends without changing application code.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/patterns-ai-core/langchainrb|9">
+                  The gem supports a wide range of LLM providers, including: AI21, Anthropic, AWS Bedrock, Azure OpenAI, Cohere, Google Gemini, Google Vertex AI, HuggingFace, LlamaCpp, Mistral AI, Ollama, OpenAI, and Replicate.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-accent-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-providers-2">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="plug" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-primary-700 dark:text-primary-300">Adapter Pattern Implementation</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+            </button>
+            <div id="hs-collapse-providers-2" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-providers-2">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://hexdocs.pm/instructor_lite/custom-ollama-adapter.html|292">
+                  The InstructorLite library uses an adapter pattern with a InstructorLite.Adapter behaviour that requires four primary callbacks: send_request/2, initial_prompt/2, parse_response/2, and retry_prompt/5. This structure allows for pluggable implementations for different LLM providers.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://hexdocs.pm/instructor_lite/custom-ollama-adapter.html|292">
+                  The send_request/2 callback is responsible for making the actual API call. It receives params (the request body) and options which contain provider-specific settings, such as the URL. The function should return {:ok, body} on success or {:error, reason} on failure.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-accent-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-providers-3">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="layers" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-accent-700 dark:text-accent-300">Ollama-Specific Considerations</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-accent-600 dark:text-accent-400"></i>
+            </button>
+            <div id="hs-collapse-providers-3" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-providers-3">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://tanstack.com/ai/latest/docs/adapters/ollama|293">
+                  The TanStack AI Ollama adapter demonstrates a nested configuration pattern for model-specific parameters. Unlike other providers where sampling options are at the root level, Ollama requires them to be nested within a modelOptions.options object. This structure separates runner parameters (like context window and GPU layers) from standard chat parameters (like temperature and top_p).
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://tanstack.com/ai/latest/docs/adapters/ollama|293">
+                  Ollama's parameter nesting includes distinct categories: Sampling (temperature, top_p, top_k), Generation (num_predict, repeat_penalty), Performance (num_ctx, num_gpu, num_thread), Memory (use_mmap, use_mlock), and Mirostat sampling (mirostat, mirostat_tau, mirostat_eta). This suggests a need for a clear separation of concerns in the SDK's abstraction layer.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ecosystem Vision and Future Scope -->
+    <section id="ecosystem" class="py-20 bg-white/80 dark:bg-gray-900" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-3xl font-bold mb-8 text-primary-700 dark:text-primary-300">
+          Ecosystem Vision and Future Scope
+        </h2>
+
+        <div class="space-y-6 mb-8">
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubycoder.ai/directory|15">
+            The Ruby AI ecosystem includes several testing and validation tools, such as mock implementations of OpenAI API responses for unit testing, and utilities for evaluating and benchmarking LLM outputs with built-in metrics. Multiple Ruby gems are designed specifically for seamless integration into Ruby on Rails applications, offering generators, helpers, and abstractions for adding AI features like chat, content generation, and intelligent automation directly within the framework.
+          </p>
+
+          <div class="pl-4 pr-3 py-3 border-l-4 border-primary-500 bg-primary-50/40 dark:bg-primary-900/30 rounded-r-lg">
+            <p class="text-sm font-medium text-primary-900 dark:text-primary-100 leading-relaxed" data-ref="https://docs.lightningrails.com/features-setup/multi-provider-ai|44">
+              <i data-lucide="info" class="inline-block w-4 h-4 mr-1.5 -mt-0.5"></i>
+              Rails Integration: Native Rails integration is provided through the acts_as_chat module, which can be added to ActiveRecord models (Chat, Message, ToolCall). This enables tracking and persisting conversations and messages directly in the database.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8 items-start mb-8">
+          <img
+            src="https://cdn.qwenlm.ai/0000a88b-d2cc-49f9-96e4-fb8c33e3c8fb/cf2dfc4b-01c7-4a40-aa62-f5713ca6c72a/32771ba4-df2d-4bf2-9268-1bfb75e1abbd.png?key=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyZXNvdXJjZV91c2VyX2lkIjoiMDAwMGE4OGItZDJjYy00OWY5LTk2ZTQtZmI4YzMzZTNjOGZiIiwicmVzb3VyY2VfaWQiOiJjZjJkZmM0Yi0wMWM3LTRhNDAtYWE2Mi1mNTcxM2NhNmM3MmEiLCJyZXNvdXJjZV9jaGF0X2lkIjpudWxsfQ.fsetncAFHgBmD29lSenB1g3Ia3W5KWwVEUsQodHQWAQ"
+            alt="A comprehensive ecosystem diagram showing interconnected components arranged in a radial star pattern with the central hub labeled 'ollama-client' in bold dark blue (#1a73b3) with a gear icon. Six branches extend outward from the center. The top branch labeled 'ollama-client-rails' connects to a Ruby on Rails logo icon with a database symbol underneath, colored in medium blue (#3b82f6). The upper-right branch labeled 'ollama-agent' connects to an agent icon with multiple tool symbols, colored in purple (#a855f7). The lower-right branch labeled 'RubyLLM' connects to a generic AI brain icon, colored in dark purple (#7c3aed). The bottom branch labeled 'RubyLLM::MCP' connects to a protocol icon with tool and resource symbols, colored in lighter purple (#a78bfa). The lower-left branch labeled 'RubyLLM::Schema' connects to a JSON schema icon with curly braces, colored in medium purple (#9333ea). The upper-left branch labeled 'RubyLLM::TopSecret' connects to a shield icon with privacy lock symbol, colored in light purple (#c4b5fd). Each branch is represented by curved connecting lines in gradient blue-purple (#60a5fa to #a855f7). The background is clean white with subtle radial gradient emanating from the center hub. All text labels use sans-serif font in dark gray (#374151). The diagram conveys a modular, extensible architecture with clear separation of concerns."
+            class="w-full rounded-xl shadow-lg hover:shadow-2xl transition-shadow duration-300"
+          />
+
+          <div class="space-y-6">
+            <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/activeagents/activeagent|67">
+              ActiveAgent Rails framework for Agent Apps provides agent-oriented programming: Build AI applications using familiar Rails patterns. It includes multiple provider support that works with OpenAI, Anthropic, Ollama, RubyLLM, and other providers.
+            </p>
+
+            <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubyllm.com/ecosystem/|73">
+              The Model Context Protocol (MCP) is an open standard that allows AI applications to integrate with external data sources and tools. An MCP server can expose three main types of assets: Tools (functions that LLMs can call), Resources (structured data like files), and Prompts (predefined templates with parameters).
+            </p>
+          </div>
+        </div>
+
+        <div class="hs-accordion-group space-y-4">
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-ecosystem-1">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="git-branch" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-primary-700 dark:text-primary-300">ollama-client-rails Integration</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+            </button>
+            <div id="hs-collapse-ecosystem-1" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-ecosystem-1">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://docs.lightningrails.com/features-setup/multi-provider-ai|44">
+                  Provider configuration is centralized in an initializer (config/initializers/ruby_llm.rb) where API keys are set via the RubyLLM.configure block. This pattern demonstrates a clean separation of credentials from application logic.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://docs.lightningrails.com/features-setup/multi-provider-ai|44">
+                  For real-time UI updates, the library integrates with Turbo Streams. In a controller action, a streamed response can be broadcasted to a specific channel and appended to a DOM element using Turbo::StreamsChannel.broadcast_append_to.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-ecosystem-2">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="bot" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-accent-700 dark:text-accent-300">ollama-agent Framework</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-accent-600 dark:text-accent-400"></i>
+            </button>
+            <div id="hs-collapse-ecosystem-2" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-ecosystem-2">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/fwdai/regent|69">
+                  Regent is a small and elegant Ruby framework for building AI agents that can think, reason, and take actions through tools. It provides a clean, intuitive API for defining agents, their behaviors, and interactions with external systems.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/ajaydhungel7/rubyrana|71">
+                  Rubyrana is a lightweight, model-driven Ruby SDK for building AI agents. Start with a simple conversational assistant, then scale to multi-tool workflows and complex autonomous behaviors.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-ecosystem-3">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="shield-alert" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-primary-700 dark:text-primary-300">RubyLLM::TopSecret PII Protection</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+            </button>
+            <div id="hs-collapse-ecosystem-3" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-ecosystem-3">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://thoughtbot.com/blog/ruby-llm-top-secret|290">
+                  RubyLLM::TopSecret is a gem designed to filter sensitive information from LLM conversations in regulated industries (e.g., HIPAA, GDPR). It works by replacing personally identifiable information (PII) like names and emails with placeholders before sending the data to a third-party provider and then restoring the original values in the response.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://thoughtbot.com/blog/ruby-llm-top-secret|290">
+                  The gem offers two primary usage patterns: 1) A simple block wrapper RubyLLM::TopSecret.with_filtering that automatically handles the filtering and restoration lifecycle for in-memory chats. 2) An ActiveRecord integration via the acts_as_filtered_chat class macro, which can be conditionally applied using an if: clause.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="hs-accordion card-interactive bg-white/80 backdrop-blur-sm dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <button class="hs-accordion-toggle w-full flex justify-between items-center p-4 text-left hover:bg-primary-50 dark:hover:bg-gray-700/50 transition-colors rounded-xl" id="hs-ecosystem-4">
+              <div class="flex items-center space-x-4">
+                <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center">
+                  <i data-lucide="file-code-2" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+                </div>
+                <span class="font-semibold text-lg text-accent-700 dark:text-accent-300">RubyLLM::Schema JSON Validation</span>
+              </div>
+              <i data-lucide="chevron-down" class="hs-accordion-active:rotate-180 transition-transform duration-300 w-5 h-5 text-accent-600 dark:text-accent-400"></i>
+            </button>
+            <div id="hs-collapse-ecosystem-4" class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300" aria-labelledby="hs-ecosystem-4">
+              <div class="p-6 pt-0 space-y-4">
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubyllm.com/ecosystem/|73">
+                  RubyLLM::Schema is a Ruby DSL designed for creating JSON schemas. Its purpose is to simplify defining structured data for LLM function calling and structured outputs. The library is described as having a 'Rails-inspired' syntax and is fully compatible with JSON Schema, supporting primitive types, objects, arrays, and union types via any_of.
+                </p>
+                <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubyllm.com/ecosystem/|73">
+                  RubyLLM::MCP is a Ruby library that implements the Model Context Protocol, enabling applications to connect to MCP servers. It supports multiple transport types including HTTP streaming, STDIO, and SSE, and automatically integrates tools with the core RubyLLM framework.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compliance Testing and Production Readiness -->
+    <section class="py-20 bg-primary-50/50 dark:bg-gray-800" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-3xl font-bold mb-8 text-primary-700 dark:text-primary-300">
+          Compliance Testing and Production Readiness
+        </h2>
+
+        <div class="space-y-6 mb-8">
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/modelcontextprotocol/ruby-sdk/blob/main/conformance/README.md|294">
+            A Ruby SDK for the Model Context Protocol (MCP) uses a conformance directory containing a Rack-based server (server.rb) and a client runner (client_runner.rb). The system is designed to run both server and client conformance tests in sequence.
+          </p>
+
+          <div class="pl-4 pr-3 py-3 border-l-4 border-primary-500 bg-primary-50/40 dark:bg-primary-900/30 rounded-r-lg">
+            <p class="text-sm font-medium text-primary-900 dark:text-primary-100 leading-relaxed" data-ref="https://github.com/modelcontextprotocol/ruby-sdk/blob/main/conformance/README.md|294">
+              <i data-lucide="circle-check" class="inline-block w-4 h-4 mr-1.5 -mt-0.5"></i>
+              Testing Framework: The conformance test suite is orchestrated by Rake tasks. Key commands include: bundle exec rake conformance (runs all scenarios), bundle exec rake conformance_server (starts the server on port 9292), and bundle exec rake conformance_list (lists available scenarios).
+            </p>
+          </div>
+
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://github.com/modelcontextprotocol/ruby-sdk/blob/main/conformance/README.md|294">
+            The testing process leverages Node.js via npx @modelcontextprotocol/conformance to execute the official conformance client and server tools against the Ruby SDK's own implementation. The framework supports selective execution through environment variables like SCENARIO to run a single test scenario and SPEC_VERSION to filter scenarios by specification version.
+          </p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center mr-4">
+                <i data-lucide="clipboard-check" class="w-6 h-6 text-primary-600 dark:text-primary-400"></i>
+              </div>
+              <h3 class="text-lg font-semibold text-primary-700 dark:text-primary-300" data-ref="https://github.com/modelcontextprotocol/ruby-sdk/blob/main/conformance/README.md|294">Conformance Testing</h3>
+            </div>
+            <p class="text-sm text-gray-700 dark:text-gray-300">
+              Known-failing scenarios are tracked in expected_failures.yml. These are allowed to fail without causing the overall test suite to fail, enabling regression tracking while iterating on new features.
+            </p>
+          </div>
+
+          <div class="card-interactive p-6 bg-white/90 backdrop-blur-sm dark:bg-gray-900 rounded-xl shadow-md">
+            <div class="flex items-center mb-4">
+              <div class="flex-shrink-0 w-12 h-12 bg-accent-100 dark:bg-accent-900/30 rounded-lg flex items-center justify-center mr-4">
+                <i data-lucide="target" class="w-6 h-6 text-accent-600 dark:text-accent-400"></i>
+              </div>
+              <h3 class="text-lg font-semibold text-accent-700 dark:text-accent-300" data-ref="https://github.com/modelcontextprotocol/ruby-sdk/blob/main/conformance/README.md|294">Tier Assessment</h3>
+            </div>
+            <p class="text-sm text-gray-700 dark:text-gray-300">
+              A tier assessment report can be generated using a slash command from the @modelcontextprotocol/conformance repository. This skill evaluates metrics such as pass rate, issue triage, documentation coverage, and policy compliance to support tier advancement submissions.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-8">
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://ai-sdk.dev/v4/docs/ai-sdk-core/testing|295">
+            The AI SDK Core provides a suite of testing utilities to enable unit testing of code that uses an AI SDK. These tools allow developers to control the output of the SDK in a repeatable and deterministic way without making actual calls to language model providers.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conclusion -->
+    <section id="conclusion" class="py-20 bg-white/80 dark:bg-gray-900" data-aos="fade-up">
+      <div class="max-w-5xl mx-auto px-6">
+        <h2 class="text-3xl font-bold mb-8 text-primary-700 dark:text-primary-300">
+          Conclusion: Building the Definitive Ruby AI Infrastructure
+        </h2>
+
+        <div class="space-y-6">
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubygems.org/gems/ollama-client/versions/1.1.0|256">
+            ollama-client represents the foundation for a comprehensive Ruby AI SDK ecosystem. By implementing a layered architecture with immutable contracts, a Rack/Faraday-inspired middleware pipeline, and multi-provider extensibility, the SDK can evolve into the definitive Ruby AI infrastructure.
+          </p>
+
+          <div class="pl-4 pr-3 py-3 border-l-4 border-primary-500 bg-primary-50/40 dark:bg-primary-900/30 rounded-r-lg">
+            <p class="text-sm font-medium text-primary-900 dark:text-primary-100 leading-relaxed" data-ref="https://medium.com/@raviskit2012/rubyllm-the-ruby-gem-that-makes-ai-feel-right-at-home-a34a1d18def4|43">
+              <i data-lucide="circle-check" class="inline-block w-4 h-4 mr-1.5 -mt-0.5"></i>
+              Strategic Goal: The core functionality demonstrated is a simple chat interface: chat = RubyLLM.chat; chat.ask("Explain Ruby blocks in 3 lines"). This simplicity while maintaining extensibility is key to widespread adoption.
+            </p>
+          </div>
+
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://rubycoder.ai/directory|15">
+            The future scope explicitly envisions three distinct but interconnected projects: ollama-client as the provider-agnostic core SDK, ollama-client-rails as an optional integration layer for Rails applications, and ollama-agent as a higher-level autonomous framework. Critically, the architecture anticipates multi-provider support (OpenAI, Anthropic, vLLM, etc.) through well-defined Provider interfaces and serialization boundaries, ensuring the core SDK remains stable while enabling broad ecosystem adoption across Ruby frameworks including Rails, Sinatra, and Hanami.
+          </p>
+
+          <p class="text-gray-700 dark:text-gray-300" data-ref="https://www.instagram.com/p/DM8scBMq3fH/|10">
+            Practical experience applying OOP principles in Ruby and the ability to architect clean, modular, and extensible systems using design patterns and clean architecture principles are essential for successfully implementing this vision.
+          </p>
+
+          <div class="mt-8 p-6 bg-gradient-to-br from-primary-50 to-accent-50 dark:from-primary-900/30 dark:to-accent-900/30 rounded-xl border border-primary-200 dark:border-primary-700">
+            <h3 class="text-xl font-semibold text-primary-700 dark:text-primary-300 mb-4">Key Success Factors</h3>
+            <ul class="space-y-2 text-gray-700 dark:text-gray-300">
+              <li class="flex items-start">
+                <i data-lucide="check" class="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span><strong>Layered Architecture:</strong> Separation of transport, middleware, and application layers</span>
+              </li>
+              <li class="flex items-start">
+                <i data-lucide="check" class="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span><strong>Immutable Contracts:</strong> Deterministic Request/Response objects with JSON schema validation</span>
+              </li>
+              <li class="flex items-start">
+                <i data-lucide="check" class="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span><strong>Ruby Ergonomics:</strong> Idiomatic DSLs, block-based configuration, and Rails integration</span>
+              </li>
+              <li class="flex items-start">
+                <i data-lucide="check" class="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span><strong>Multi-Provider Support:</strong> Consistent interface across OpenAI, Anthropic, Ollama, and other providers</span>
+              </li>
+              <li class="flex items-start">
+                <i data-lucide="check" class="w-5 h-5 text-primary-600 dark:text-primary-400 mr-2 mt-0.5 flex-shrink-0"></i>
+                <span><strong>Production Readiness:</strong> Compliance testing, structured outputs, and robust error handling</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-primary-900 dark:bg-gray-950 text-gray-300 py-12">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="grid md:grid-cols-3 gap-8">
+        <div>
+          <h3 class="text-lg font-semibold text-primary-300 dark:text-primary-400 mb-4">About This Research</h3>
+          <p class="text-sm text-gray-400">
+            A comprehensive analysis of transforming ollama-client into a foundational Ruby AI SDK with layered architecture, middleware pipeline, and multi-provider extensibility.
+          </p>
+        </div>
+        <div>
+          <h3 class="text-lg font-semibold text-primary-300 dark:text-primary-400 mb-4">Key Topics</h3>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li>MiddleWare Architecture</li>
+            <li>Immutable Contracts</li>
+            <li>Multi-Provider Support</li>
+            <li>Ecosystem Vision</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-lg font-semibold text-primary-300 dark:text-primary-400 mb-4">Resources</h3>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li>Documentation</li>
+            <li>Testing Framework</li>
+            <li>Compliance Suite</li>
+            <li>Community Support</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-8 pt-8 border-t border-gray-700 text-center text-sm text-gray-500">
+        <p>&copy; 2026 Ruby AI SDK Research. Educational purposes only.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Citation System Script -->
+  <script>
+    function initCitationSystem() {
+      let i = 1, map = new Map();
+      document.querySelectorAll('[data-ref]').forEach(el => {
+        if (el.dataset.citationProcessed) return;
+        const raw = (el.getAttribute('data-ref')||'').trim();
+        if (!raw) return;
+
+        const parts = raw.split('|');
+        const url = parts[0].trim();
+        const idx = (parts[1]||'').trim() || map.get(raw) || (map.set(raw, String(i)), String(i++));
+
+        if (!el.textContent || !el.textContent.trim()) { el.dataset.citationProcessed = 'true'; return; }
+
+        const btn = document.createElement('sup'); btn.textContent = String(idx);
+        Object.assign(btn.style, { fontSize:'8px', color:'#fff', cursor:'pointer', top: '1px', fontWeight:'bold', backgroundColor:'#0284c7', borderRadius:'50%', transition:'all .15s', userSelect:'none', minWidth:'19px', height:'19px', marginLeft:'6px', display:'inline-flex', alignItems:'center', justifyContent:'center', boxShadow:'0 1px 3px rgba(0,0,0,.2)', lineHeight:'1'});
+        btn.addEventListener('mouseenter', ()=> Object.assign(btn.style, { backgroundColor:'#0369a1', transform:'scale(1.12)' }));
+        btn.addEventListener('mouseleave', ()=> Object.assign(btn.style, { backgroundColor:'#0284c7', transform:'scale(1)' }));
+        btn.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); window.open(url, '_blank'); });
+
+        el.appendChild(btn); el.dataset.citationProcessed = 'true';
+      });
+    }
+  </script>
+
+  <!-- Initialize Scripts -->
+  <script>
+    // Progress bar
+    window.addEventListener('scroll', () => {
+      const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrolled = (winScroll / height) * 100;
+      document.getElementById('progressBar').style.width = scrolled + '%';
+    });
+
+    // Initialize AOS
+    AOS.init({
+      duration: 800,
+      once: true,
+      offset: 100
+    });
+
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // Initialize Preline components after DOM is ready
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(() => {
+        // Preline accordion initialization happens automatically with data attributes
+        // Ensure accordion toggle icons update properly
+        document.querySelectorAll('.hs-accordion-toggle').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const icon = this.querySelector('[data-lucide="chevron-down"]');
+            if (icon) {
+              setTimeout(() => {
+                lucide.createIcons();
+              }, 100);
+            }
+          });
+        });
+
+        // Re-initialize lucide after any dynamic content changes
+        const observer = new MutationObserver(() => {
+          lucide.createIcons();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }, 100);
+
+      initCitationSystem();
+    });
+
+    // Handle dark mode toggle icon display
+    document.addEventListener('DOMContentLoaded', function() {
+      const isDark = document.body.classList.contains('dark');
+      document.getElementById('sunIcon').style.display = isDark ? 'block' : 'none';
+      document.getElementById('moonIcon').style.display = isDark ? 'none' : 'block';
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
+
